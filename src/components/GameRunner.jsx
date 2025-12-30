@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { Dices, RotateCcw, CheckCircle, XCircle, Trophy } from 'lucide-react';
 import { formatBingoNumber } from '../utils/cardGenerator';
 import { verifyWinner } from '../utils/winnerVerifier';
+import { playCountdownTick, playNumberCalled, playWinner, playInvalid, playClick } from '../utils/sounds';
 import Confetti from './Confetti';
 import BingoCard from './BingoCard';
 import WinnerOverlay from './WinnerOverlay';
@@ -30,11 +31,13 @@ function GameRunner({ gameSeed }) {
     // Countdown sequence: 3, 2, 1
     let count = 3;
     setCountdown(count);
+    playCountdownTick(); // Play tick for initial 3
     
     const countdownInterval = setInterval(() => {
       count--;
       if (count > 0) {
         setCountdown(count);
+        playCountdownTick(); // Play tick for each count
       } else {
         clearInterval(countdownInterval);
         setCountdown(null);
@@ -45,6 +48,7 @@ function GameRunner({ gameSeed }) {
         
         setCurrentNumber(number);
         setCalledNumbers(prev => [...prev, number]);
+        playNumberCalled(); // Play ding when number revealed
         
         // End animation after bounce
         setTimeout(() => setIsAnimating(false), 800);
@@ -80,10 +84,13 @@ function GameRunner({ gameSeed }) {
     setVerificationResult(result);
     
     if (result.isWinner) {
+      playWinner(); // Play celebration
       // Use the new overlay instead of simple confetti
       // setShowConfetti(true); 
       setScreenShake(true);
       setTimeout(() => setScreenShake(false), 500);
+    } else {
+      playInvalid(); // Play buzzer for no win
     }
   };
 
@@ -138,7 +145,7 @@ function GameRunner({ gameSeed }) {
         <div style={{ display: 'flex', gap: '1.5rem', marginTop: '3rem' }}>
           <button 
             className="btn btn-primary btn-large"
-            onClick={callNextNumber}
+            onClick={() => { playClick(); callNextNumber(); }}
             disabled={availableNumbers.length === 0 || isAnimating}
           >
             <Dices size={28} />
@@ -147,7 +154,7 @@ function GameRunner({ gameSeed }) {
           
           <button 
             className={`btn btn-large ${confirmReset ? 'btn-danger' : 'btn-secondary'}`}
-            onClick={resetGame}
+            onClick={() => { playClick(); resetGame(); }}
             style={{ minWidth: '160px', transition: 'all 0.3s' }}
           >
             <RotateCcw size={28} />
@@ -173,7 +180,7 @@ function GameRunner({ gameSeed }) {
               onChange={(e) => setCardIdInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
             />
-            <button className="btn btn-success" onClick={handleVerify}>
+            <button className="btn btn-success" onClick={() => { playClick(); handleVerify(); }}>
               <CheckCircle size={20} />
               Verify Card
             </button>

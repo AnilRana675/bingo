@@ -1,11 +1,39 @@
-import { useState } from 'react';
-import { Gamepad2, FileText, Dices } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Gamepad2, FileText, Dices, Volume2, VolumeX } from 'lucide-react';
 import CardGenerator from './components/CardGenerator';
 import GameRunner from './components/GameRunner';
+import { setMuted, getMuted, playClick } from './utils/sounds';
 
 function App() {
   const [activeTab, setActiveTab] = useState('generator');
   const [gameSeed, setGameSeed] = useState('Classroom');
+  const [isMuted, setIsMuted] = useState(() => {
+    const saved = localStorage.getItem('bingo-muted');
+    return saved === 'true';
+  });
+
+  // Sync mute state with sound utility
+  useEffect(() => {
+    setMuted(isMuted);
+    localStorage.setItem('bingo-muted', isMuted);
+  }, [isMuted]);
+
+  const toggleMute = () => {
+    if (!isMuted) {
+      // Play click before muting
+      playClick();
+    }
+    setIsMuted(!isMuted);
+    if (isMuted) {
+      // Play click after unmuting
+      setTimeout(() => playClick(), 50);
+    }
+  };
+
+  const handleTabChange = (tab) => {
+    playClick();
+    setActiveTab(tab);
+  };
 
   return (
     <div className="app">
@@ -25,22 +53,11 @@ function App() {
             </span>
             <span>Classroom Bingo</span>
           </div>
-          
-          <div className="game-seed-input" style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.1)', padding: '5px 15px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.2)' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '1px' }}>Game Name:</span>
-            <input 
-              type="text" 
-              value={gameSeed}
-              onChange={(e) => setGameSeed(e.target.value)}
-              style={{ background: 'transparent', border: 'none', color: 'white', fontWeight: 'bold', outline: 'none', width: '120px' }}
-              placeholder="Classroom"
-            />
-          </div>
 
           <nav className="tabs">
             <button 
               className={`tab ${activeTab === 'generator' ? 'active' : ''}`}
-              onClick={() => setActiveTab('generator')}
+              onClick={() => handleTabChange('generator')}
               style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
             >
               <FileText size={18} />
@@ -48,7 +65,7 @@ function App() {
             </button>
             <button 
               className={`tab ${activeTab === 'runner' ? 'active' : ''}`}
-              onClick={() => setActiveTab('runner')}
+              onClick={() => handleTabChange('runner')}
               style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
             >
               <Dices size={18} />
@@ -64,8 +81,18 @@ function App() {
           <GameRunner gameSeed={gameSeed} />
         )}
       </div>
+
+      {/* Floating Mute Toggle - Bottom Right */}
+      <button 
+        className="mute-toggle floating no-print"
+        onClick={toggleMute}
+        title={isMuted ? 'Unmute sounds' : 'Mute sounds'}
+      >
+        {isMuted ? <VolumeX size={24} /> : <Volume2 size={24} />}
+      </button>
     </div>
   );
 }
 
 export default App;
+
